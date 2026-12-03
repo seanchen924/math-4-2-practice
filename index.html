@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-2 這題該出哪一招？</title>
+<style>
+:root{
+  --bg:#f7f6f2; --card:#ffffff; --ink:#1f2328; --muted:#5f6670; --line:#e3e0d8;
+  --accent:#2f6fde; --accent-ink:#ffffff; --ok:#1a7f4b; --ok-bg:#e6f4ec;
+  --bad:#b4372c; --bad-bg:#fbeae8; --hint:#8a5a00; --hint-bg:#fff4dc; --pick:#eaf1fd;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181c; --card:#1f2228; --ink:#e8e9eb; --muted:#a4a9b1; --line:#33373f;
+    --accent:#6ea0ff; --accent-ink:#0d1220; --ok:#5fd394; --ok-bg:#16301f;
+    --bad:#ff8a7e; --bad-bg:#3a1d1a; --hint:#f2c46b; --hint-bg:#352a12; --pick:#1f2d47;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16181c; --card:#1f2228; --ink:#e8e9eb; --muted:#a4a9b1; --line:#33373f;
+  --accent:#6ea0ff; --accent-ink:#0d1220; --ok:#5fd394; --ok-bg:#16301f;
+  --bad:#ff8a7e; --bad-bg:#3a1d1a; --hint:#f2c46b; --hint-bg:#352a12; --pick:#1f2d47;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:17px/1.7 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:4px 0 12px}
+h1{font-size:20px;margin:0}
+.progress{color:var(--muted);font-size:15px;white-space:nowrap}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:16px}
+.bar>i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.qtext{font-size:18px;margin:0 0 8px;overflow-wrap:anywhere}
+.qimg{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff;margin-top:8px}
+details summary{cursor:pointer;color:var(--accent);font-size:15px}
+.step-title{font-weight:700;margin:0 0 10px}
+.opts{display:flex;flex-direction:column;gap:10px}
+button{font:inherit;color:inherit}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;
+  background:var(--card);border:1.5px solid var(--line);border-radius:12px;cursor:pointer;min-height:48px}
+.opt:hover{border-color:var(--accent)}
+.opt .k{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:var(--line);font-weight:700;font-size:15px}
+.opt.picked{border-color:var(--accent);background:var(--pick)}
+.opt.picked .k{background:var(--accent);color:var(--accent-ink)}
+.opt.tried{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.opt.right{border-color:var(--ok);background:var(--ok-bg)}
+.opt.right .k{background:var(--ok);color:var(--accent-ink)}
+.opt:disabled{cursor:default}
+.box{border-radius:12px;padding:12px 14px;margin:12px 0 0}
+.hint{background:var(--hint-bg);color:var(--ink);border-left:4px solid var(--hint)}
+.hint b{color:var(--hint)}
+.pass{background:var(--ok-bg);border-left:4px solid var(--ok)}
+.pass b{color:var(--ok)}
+.answer{background:var(--bg);border:1px dashed var(--line)}
+.primary{display:block;width:100%;margin-top:14px;padding:14px;border:0;border-radius:12px;
+  background:var(--accent);color:var(--accent-ink);font-weight:700;cursor:pointer;min-height:50px}
+.secondary{display:block;width:100%;margin-top:10px;padding:13px;border:1.5px solid var(--accent);border-radius:12px;
+  background:transparent;color:var(--accent);font-weight:700;cursor:pointer;min-height:50px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.score{font-size:40px;font-weight:800;margin:4px 0}
+.muted{color:var(--muted);font-size:15px}
+ul.plain{padding-left:20px;margin:8px 0}
+a{color:var(--accent)}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>4-2 這題該出哪一招？</h1>
+    <span class="progress" id="progress"></span>
+  </header>
+  <div class="bar"><i id="barFill"></i></div>
+  <div id="app"></div>
+</main>
+
+<script>
+const ARTICLE_URL = "https://vocus.cc/article/6abdead4fd897800016c7486";
+const UNIT = "4-2";
+
+const QUESTIONS = [
+{ id:"q1", src:"文章範例（配方）",
+  text:"y ＝ 2x² － 8x ＋ 3，求頂點和對稱軸。",
+  methods:[
+    {id:"vf",label:"頂點公式",correct:true,
+      reasons:[
+        {id:"a",text:"頂點的 x ＝ －(－8)/4 ＝ 2，代回得 y ＝ －5",correct:true},
+        {id:"b",text:"頂點的 x ＝ －8/4 ＝ －2，再代回去算得 y ＝ 27"},
+        {id:"c",text:"頂點的 x ＝ 8/4 ＝ 2，y 不用算，就是常數項 3"}],
+      reasonWrongGuide:"這題的 b 是 ＋8 還是 －8？把它放進 －b/2a，前面的負號跟 b 的負號碰在一起會變成什麼？算出 x 之後，y 要怎麼求？常數項 3 是 x ＝ 0 時的高度，是頂點嗎？",
+      passNote:"頂點公式、配方法都對！只要頂點的話，頂點公式通常比較快。"},
+    {id:"cs",label:"配方法",correct:true,
+      reasons:[
+        {id:"a",text:"提出 2，括號加 4，外面減 8：y ＝ 2(x － 2)² － 5",correct:true},
+        {id:"b",text:"提出 2，括號加 4，外面減 4：y ＝ 2(x － 2)² － 1"},
+        {id:"c",text:"配成 y ＝ 2(x － 2)² － 5，頂點是 (－2, －5)"}],
+      reasonWrongGuide:"括號裡加了 4，括號外面乘幾？所以實際上多加了多少？配好之後，(x － 2)² 等於 0 的時候 x 是多少？",
+      passNote:"頂點公式、配方法都對！配方比較慢，但頂點、對稱軸一次看出來。"},
+    {id:"d",label:"算判別式",noReason:true,
+      wrongGuide:"判別式 D 告訴我們的是圖形跟 x 軸有幾個交點，它能告訴我們頂點在哪裡嗎？題目要找頂點，文章裡教了哪兩招？"}],
+  answer:"頂點 (2, －5)，對稱軸 x ＝ 2<br>y ＝ 2(x² － 4x ＋ 4) － 8 ＋ 3 ＝ 2(x － 2)² － 5"},
+
+{ id:"q2", src:"文章平移範例一",
+  text:"y ＝ x² 的圖形向右平移 2、向上平移 1，新的函數是什麼？",
+  methods:[
+    {id:"rule",label:"平移口訣",correct:true,
+      reasons:[
+        {id:"a",text:"右 2：x 換 x － 2；上 1：y 換 y － 1",correct:true},
+        {id:"b",text:"右 2：x 換 x ＋ 2；上 1：y 換 y － 1"},
+        {id:"c",text:"右 2：x 換 x － 2；上 1：y 換 y ＋ 1"}],
+      reasonWrongGuide:"新圖形上的點，往左搬回 2 格、往下搬回 1 格，會回到原本的 y ＝ x² 上。所以 x 要先減 2、y 要先減 1 才能代回去。往右 2，x 要換成 (x ＋ 2) 還是 (x － 2)？往上 1，y 要換成什麼？"},
+    {id:"vtx",label:"看頂點平移",correct:true,
+      reasons:[
+        {id:"a",text:"a 不變，頂點 (2, 1)：y ＝ (x － 2)² ＋ 1",correct:true},
+        {id:"b",text:"a 不變，頂點 (2, 1)：y ＝ (x ＋ 2)² ＋ 1"},
+        {id:"c",text:"形狀會變，a 要重算：y ＝ a(x － 2)² ＋ 1"}],
+      reasonWrongGuide:"平移會改變形狀嗎？那 a 會不會變？(x ＋ 2)² 等於 0 的時候 x 是多少，是頂點的 2 嗎？"},
+    {id:"d",label:"算判別式",noReason:true,
+      wrongGuide:"判別式是用來看圖形跟 x 軸有沒有交點的。這題要把整個圖形搬家，文章裡教了哪個口訣？"}],
+  passNote:"兩招都對！平移只是搬家，形狀不變，a 一定不變。",
+  answer:"y ＝ (x － 2)² ＋ 1 ＝ x² － 4x ＋ 5<br>平移口訣：往右 2 → x 換成 (x － 2)；往上 1 → y 換成 (y － 1)，y － 1 ＝ (x － 2)²<br>看頂點：形狀不變 a ＝ 1，頂點 (0, 0) 搬到 (2, 1)"},
+
+{ id:"q3", src:"文章範例（圍籬）",
+  text:"用 20 公尺的圍籬圍一個長方形，長是 x 公尺，面積最大是多少？",
+  methods:[
+    {id:"vtx",label:"先求頂點的 x 座標，再求極值",correct:true,
+      reasons:[
+        {id:"a",text:"寬 10 － x，a ＜ 0，頂點是最高點",correct:true},
+        {id:"b",text:"寬 20 － x，a ＜ 0，頂點是最高點"},
+        {id:"c",text:"寬 10 － x，a ＞ 0，頂點是最低點"}],
+      reasonWrongGuide:"長方形的周長是幾個長、幾個寬加起來？所以長 ＋ 寬是多少？面積 x(10 － x) 展開後，x² 前面的 a 是正的還是負的？開口向上還是向下？山丘的頂點是最高點還是最低點？"},
+    {id:"part",label:"比較頂點和端點的座標",correct:true,
+      reasons:[
+        {id:"a",text:"0 ＜ x ＜ 10，頂點 x ＝ 5 在範圍裡",correct:true},
+        {id:"b",text:"0 ＜ x ＜ 10，最大值在端點 x ＝ 10"},
+        {id:"c",text:"0 ＜ x ＜ 20，頂點 x ＝ 10 在範圍裡"}],
+      reasonWrongGuide:"x ＝ 10 的時候寬是多少？面積是多少？長方形周長 20，長 ＋ 寬是多少？頂點 x ＝ 5 有沒有在範圍裡？開口向下時，範圍裡最高的點是哪裡？",
+      passNote:"兩招都對！這題 x 其實有範圍（0 ＜ x ＜ 10），想到範圍很細心；頂點 x ＝ 5 剛好在範圍裡，所以答案跟直接看頂點一樣。"},
+    {id:"pn",label:"算判別式，再判斷恆正或恆負",noReason:true,
+      wrongGuide:"恆正恆負是問「是不是永遠大於 0」，這題問的是「面積最大是多少」。求最大值，要看拋物線的哪個點？"}],
+  answer:"面積最大 25 平方公尺，x ＝ 5（正方形）<br>周長 20 → 長 ＋ 寬 ＝ 10，寬 10 － x，面積 y ＝ x(10 － x) ＝ －x² ＋ 10x<br>y ＝ －(x² － 10x ＋ 25) ＋ 25 ＝ －(x － 5)² ＋ 25"},
+
+{ id:"q4", src:"文章局部範例二",
+  text:"f(x) ＝ x² － 4x ＋ 5，範圍 3 ≤ x ≤ 5，求最大值和最小值。",
+  methods:[{id:"part",label:"比較頂點和端點的座標",correct:true},
+    {id:"vtx",label:"先求頂點的 x 座標，再求極值"},
+    {id:"d",label:"算判別式"}],
+  reasons:[
+    {id:"a",text:"頂點 x ＝ 2 不在範圍裡，只比兩端點",correct:true},
+    {id:"b",text:"開口向上，所以最小值一定就是頂點的值"},
+    {id:"c",text:"範圍 3 到 5，頂點的 x 一定在正中間 4"}],
+  guides:{
+    mr_rw:"頂點的 x 是用什麼算的？跟範圍有沒有關係？算出來的 x ＝ 2 有沒有在 3 ～ 5 裡面？x 碰不到 2，頂點的值還拿得到嗎？",
+    mw_rr:"你說頂點 x ＝ 2 不在範圍裡，所以要比端點。x 被限制在某個範圍裡，文章第五段教的是哪一招？",
+    mw_rw:"先找頂點的 x，再看它有沒有在 3 ～ 5 裡面。畫個草圖看看，3 到 5 這一段，哪裡最低、哪裡最高？"},
+  answer:"最小值 2（x ＝ 3），最大值 10（x ＝ 5）<br>頂點的 x 由 －b/2a 決定，跟範圍無關<br>f(x) ＝ (x － 2)² ＋ 1，頂點 x ＝ 2 不在範圍裡；f(3) ＝ 2，f(5) ＝ 10"},
+
+{ id:"q5", src:"北一女", img:"題目圖片/基礎1_北一女.png", imgMain:true,
+  text:"已知多項式函數 f(x) ＝ a(x － b)³ ＋ c(x － b) ＋ d 的圖形如右圖，則多項式函數 g(x) ＝ ax² ＋ bx ＋ d/c 的圖形最可能為下列何者？",
+  methods:[{id:"sign",label:"看圖判斷正負",correct:true},
+    {id:"plug",label:"代點算出係數"},
+    {id:"d",label:"算判別式"}],
+  reasons:[
+    {id:"a",text:"a ＜ 0；b、c、d ＞ 0，g 開口向下",correct:true},
+    {id:"b",text:"a ＞ 0；b、c、d ＞ 0，g 開口向上"},
+    {id:"c",text:"a ＜ 0，g 的 y 截距是 b ＞ 0"}],
+  guides:{
+    mr_rw:"如果 a 是正的，三次函數最右邊會往上還是往下？跟圖一樣嗎？g(x) 跟 y 軸的交點，是把 x 換成多少代進去？代進去剩下哪一項？",
+    mw_rr:"你的理由是看 a、b、c、d 的正負。圖上沒有刻度，代不出數字；只要知道正負就夠了。文章第二段教二次函數時，是怎麼從圖看出係數正負的？",
+    mw_rw:"圖上有沒有標刻度或座標？題目只問「最可能是哪個圖」。先想：g(x) 的開口由誰決定？頂點的 x 是 －b/2a，要知道誰的正負？y 截距是誰？再回頭從 f 的圖，一個一個看出正負。"},
+  answer:"(A)<br>f(x) 是 y ＝ ax³ ＋ cx 往右搬 b、往上搬 d：對稱中心 (b, d) 在第一象限 → b ＞ 0、d ＞ 0；右邊往下 → a ＜ 0；圖形有轉彎 → c 跟 a 異號 → c ＞ 0<br>a ＜ 0、b ＞ 0、c ＞ 0、d ＞ 0 → g(x) 開口向下、頂點在 y 軸右邊、y 截距大於 0<br>(B)(C) 開口向上 ✗；(D) 頂點在左邊 ✗；(E) y 截距小於 0 ✗"},
+
+{ id:"q6", src:"北一女", img:"題目圖片/基礎2_北一女.png",
+  text:"團結 Band 要從 The Wall（租金 15 萬、最多 600 人）與 Legacy（租金 20 萬、最多 900 人）選一個場館，器材人力成本 5 萬。票價 800 元時有 720 位觀眾，每漲 50 元少 60 位，每降 50 元多 60 位。下列哪些正確？<br>（A）票價 800 ＋ 50x 元時，有 720 ＋ 60x 位觀眾<br>（B）不考慮場館容量，票價 700 元時收入最高<br>（C）辦在 Legacy，票價 700 元時利潤最高<br>（D）辦在 The Wall，票價 700 元時利潤最高<br>（E）要有最高利潤，需選 The Wall",
+  methods:[{id:"part",label:"比較頂點和端點的座標",correct:true},
+    {id:"vtx",label:"先求頂點的 x 座標，再求極值"},
+    {id:"pn",label:"算判別式，再判斷恆正或恆負"}],
+  reasons:[
+    {id:"a",text:"The Wall 坐不下 840 人，頂點不在範圍裡",correct:true},
+    {id:"b",text:"租金是固定的，所以兩個場館都是票價定 700 元時賺最多"},
+    {id:"c",text:"票價每漲 50 元，觀眾就多 60 人，是 720 ＋ 60x 人"}],
+  guides:{
+    mr_rw:"漲價的時候觀眾會變多還是變少？票價 700 元時會來幾個人？The Wall 坐得下嗎？坐不下的話，x 的範圍會變成多少？頂點還在範圍裡嗎？",
+    mw_rr:"你的理由說 The Wall 坐不下 840 人，所以頂點不在範圍裡。x 被限制在某個範圍，文章第五段教的是哪一招？",
+    mw_rw:"先把票價、人數都用 x 寫出來，收入 ＝ 票價 × 人數。再想想：兩個場館能坐的人數不一樣，x 的範圍會不會不一樣？"},
+  answer:"(B)(C)(E)<br>(A) 漲價觀眾變少，是 720 － 60x ✗<br>(B) 收入 －3000(x ＋ 2)² ＋ 588000，700 元、840 人時收入 588,000 最高 ✓<br>(C) Legacy 坐得下 840 人，利潤 588,000 － 250,000 ＝ 338,000 ✓<br>(D) The Wall 只能坐 600 人：720 － 60x ≤ 600 → x ≥ 2，頂點 x ＝ －2 不在範圍裡，最高在端點 x ＝ 2（900 元）：900 × 600 ＝ 540,000 ✗<br>(E) The Wall 利潤 540,000 － 200,000 ＝ 340,000 ＞ 338,000 ✓"},
+
+{ id:"q7", src:"北一女", img:"題目圖片/基礎3_北一女.png",
+  text:"伽利略的脈搏每分鐘穩定跳 80 次。<br>(1) 脈搏完整跳動 x 次（x 為整數）時，時間過了 g(x) 秒，求 g(5)。<br>(2) 物體從靜止開始，t 秒後下降 4.9t² 公尺。脈搏完整跳動 x 次時，物體下降 f(x) 公尺，求 f(x)（展開並化簡）。",
+  methods:[{id:"func",label:"列函數式",correct:true},
+    {id:"vtx",label:"先求頂點的 x 座標，再求極值"},
+    {id:"shift",label:"平移口訣"}],
+  reasons:[
+    {id:"a",text:"1 次 60 ÷ 80 秒，再把 g(x) 代進 t",correct:true},
+    {id:"b",text:"1 次 80 ÷ 60 秒，再把 g(x) 代進 t"},
+    {id:"c",text:"1 次 60 ÷ 80 秒，再把 x 直接代進 t"}],
+  guides:{
+    mr_rw:"1 分鐘跳 80 次，跳 1 次會超過 1 秒還是不到 1 秒？4.9t² 裡的 t 是秒數還是次數？跳 x 次是幾秒？",
+    mw_rr:"你的理由是「跳 x 次 → 過幾秒 → 掉幾公尺」，一層一層代進去，就像懸賞單：輸入什麼、跑出什麼。",
+    mw_rw:"這題沒有問最大、最小值，也沒有搬動圖形。先想 1 次跳動要幾秒，寫出 g(x)；再把 g(x) 當成 t，代進 4.9t²。"},
+  answer:"(1) g(5) ＝ 3.75　(2) f(x) ＝ 2.75625x²<br>60 秒跳 80 次 → 1 次 60 ÷ 80 ＝ 0.75 秒；4.9t² 的 t 是秒數，所以把 t 換成 g(x)<br>g(x) ＝ 0.75x，f(x) ＝ 4.9 × (0.75x)² ＝ 4.9 × 0.5625x² ＝ 2.75625x²"},
+
+{ id:"q8", src:"北一女", img:"題目圖片/基礎4_北一女.png",
+  text:"小儀、小旗分別站在小樂的東方 2 公尺、北方 3 公尺。小樂不動，小儀以 1 公尺/秒向東、小旗以 1.5 公尺/秒向南做等速度直線運動，經過 t 秒。<br>(1) 用 t 表示三人彼此之間的「距離平方和」（展開，降冪排列）。<br>(2) t 為多少時，距離平方和最小？",
+  methods:[
+    {id:"vtx",label:"先求頂點的 x 座標，再求極值",correct:true,
+      reasons:[
+        {id:"a",text:"小旗在 (0, 3 － 1.5t)，三段相加，看頂點",correct:true},
+        {id:"b",text:"小旗在 (0, 3 ＋ 1.5t)，三段相加，看頂點"},
+        {id:"c",text:"小旗在 (0, 3 － 1.5t)，只算儀到旗一段"}],
+      reasonWrongGuide:"往南走，y 座標會變大還是變小？三個人兩兩一組，總共有幾段距離？"},
+    {id:"part",label:"比較頂點和端點的座標",correct:true,
+      reasons:[
+        {id:"a",text:"t ≥ 0，頂點 t ＝ 10/13 在範圍裡",correct:true},
+        {id:"b",text:"t ≥ 0，最小值在端點 t ＝ 0"},
+        {id:"c",text:"小旗在 (0, 3 ＋ 1.5t)，再比頂點和端點"}],
+      reasonWrongGuide:"往南走，y 座標會變大還是變小？頂點 t ＝ 10/13 有沒有在 t ≥ 0 裡面？開口向上，範圍裡最低的點是頂點還是端點？",
+      passNote:"兩招都對！時間 t ≥ 0 是範圍，想到這點很細心；頂點 t ＝ 10/13 剛好在範圍裡，答案跟直接看頂點一樣。"},
+    {id:"d",label:"算判別式",noReason:true,
+      wrongGuide:"判別式看的是圖形跟 x 軸有沒有交點，這題問的是「什麼時候最小」。求最小值，要看拋物線的哪個點？"}],
+  answer:"(1) 13/2 t² － 10t ＋ 26　(2) t ＝ 10/13 秒<br>以小樂為原點：小儀 (2 ＋ t, 0)、小旗 (0, 3 － 1.5t)（往南 y 變小）<br>樂—儀 (2 ＋ t)²、樂—旗 (3 － 1.5t)²、儀—旗 (2 ＋ t)² ＋ (3 － 1.5t)²<br>總和 ＝ 2(2 ＋ t)² ＋ 2(3 － 1.5t)² ＝ 13/2 t² － 10t ＋ 26<br>頂點 t ＝ 10 ÷ 13 ＝ 10/13，最小值 288/13"},
+
+{ id:"q9", src:"松山高中", img:"題目圖片/基礎5_松山.png",
+  text:"已知二次函數 f(x) ＝ ax² ＋ bx － 3 在 x ＝ －1 時有最大值 －4/a，則數對 (a, b) ＝？",
+  methods:[
+    {id:"vf",label:"先求頂點的 x 座標，再求極值",correct:true,
+      reasons:[
+        {id:"a",text:"b ＝ 2a，a ＜ 0，所以 a ＝ 1 不合",correct:true},
+        {id:"b",text:"b ＝ 2a，a ＝ －4、1 兩組都可以"},
+        {id:"c",text:"b ＝ －2a，a ＜ 0，所以 a ＝ 1 不合"}],
+      reasonWrongGuide:"題目說的是最大值還是最小值？有最大值，開口要向上還是向下？a ＝ 1 合不合？另外，－b/2a ＝ －1 兩邊同乘 2a 之後，b 等於多少？",
+      passNote:"兩招都對！先求頂點的 x 座標 －b/2a ＝ －1，下一步對照係數得到 b ＝ 2a，再代回去求 a。記得：題目說「最大值」，開口要向下，a ＝ 1 要刪掉。"},
+    {id:"cs",label:"配方法",correct:true,
+      reasons:[
+        {id:"a",text:"設 a(x ＋ 1)² ＋ k，而且 a ＜ 0",correct:true},
+        {id:"b",text:"設 a(x － 1)² ＋ k，而且 a ＜ 0"},
+        {id:"c",text:"設 a(x ＋ 1)² ＋ k，a 正負都可以"}],
+      reasonWrongGuide:"(x － 1)² 等於 0 的時候 x 是多少？頂點在 x ＝ －1，括號要怎麼寫？另外，有最大值，a 是正的還是負的？"},
+    {id:"d",label:"算判別式",noReason:true,
+      wrongGuide:"題目給的是「在 x ＝ －1 有最大值」，這是在講拋物線的哪個點？找那個點，文章教了哪兩招？"}],
+  passNote:"兩招最後都會得到 a² ＋ 3a － 4 ＝ 0。記得：題目說「最大值」，開口要向下，a ＝ 1 要刪掉。",
+  answer:"(a, b) ＝ (－4, －8)<br>有最大值 → a ＜ 0；頂點 x ＝ －b/2a ＝ －1 → b ＝ 2a<br>f(－1) ＝ a － b － 3 ＝ －a － 3 ＝ －4/a → a² ＋ 3a － 4 ＝ 0 → a ＝ －4 或 1，a ＜ 0 只留 －4<br>f(x) ＝ －4x² － 8x － 3，f(－1) ＝ 1 ＝ －4/(－4) ✓<br>a ＝ 1 時開口向上，是最小值，不合"},
+
+{ id:"q10", src:"松山高中", img:"題目圖片/基礎6_松山.png",
+  text:"設 m 是實數，若二次函數 y ＝ mx² ＋ 2x ＋ m 的圖形恆在一次函數 y ＝ 2x ＋ 3 圖形的下方，則 m 的範圍為？",
+  methods:[
+    {id:"pn",label:"算判別式，再判斷恆正或恆負",correct:true,
+      reasons:[
+        {id:"a",text:"先相減，m ＜ 0 而且 D ＜ 0",correct:true},
+        {id:"b",text:"不用相減，mx² ＋ 2x ＋ m 恆負"},
+        {id:"c",text:"先相減，只要 D ＜ 0 就好"}],
+      reasonWrongGuide:"題目是拿哪兩個圖形比上下？「y₁ 在 y₂ 下方」可以寫成哪個不等式？另外，恆負要滿足兩個條件：m ＝ 4 時開口向上還是向下？"},
+    {id:"vtx",label:"先求頂點的 x 座標，再求極值",correct:true,
+      reasons:[
+        {id:"a",text:"相減後開口向下，頂點 h(0) ＜ 0",correct:true},
+        {id:"b",text:"相減後頂點 h(0) ＜ 0 就好，不管開口"},
+        {id:"c",text:"相減後頂點在 x ＝ －1/m"}],
+      reasonWrongGuide:"m ＝ 1 時開口向上還是向下？開口向上，有沒有最高點？另外，相減之後 x 的一次項還在嗎？",
+      passNote:"兩招都對！看頂點的想法是：最高點都在下方，整條就都在下方。"},
+    {id:"part",label:"比較頂點和端點的座標",noReason:true,
+      wrongGuide:"題目說「恆在下方」，x 有被限制在某個範圍嗎？要所有 x 都成立，文章第三段教的是哪一招？"}],
+  answer:"m ＜ 0<br>相減：mx² ＋ m － 3 ＜ 0 恆成立 → m ＜ 0 且 D ＝ －4m(m － 3) ＜ 0 → m ＜ 0 或 m ＞ 3，合起來 m ＜ 0<br>看頂點：h(x) ＝ mx² ＋ m － 3 開口向下（m ＜ 0），頂點 h(0) ＝ m － 3 ＜ 0 自動成立<br>（題目說「二次函數」，m 不能是 0）"}
+];
+
+
+/* ---------- 共用 ---------- */
+const $app = document.getElementById("app");
+const shuffle = a => { const b=a.slice(); for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];} return b; };
+const LETTERS = ["A","B","C","D"];
+const esc = s => s;
+const REVIEW = /review/.test(location.search); // 審題模式：網址加 ?review，題目照 1～10 順序、標出處
+
+let run = null; // {list:[q], idx, results:{qid:{firstTry:bool}}}
+let cur = null; // 目前這題的作答狀態
+
+function startRun(ids){
+  const pool = ids ? QUESTIONS.filter(q=>ids.includes(q.id)) : QUESTIONS;
+  run = { list: REVIEW ? pool.slice() : shuffle(pool), idx: 0, results: {} };
+  loadQuestion();
+}
+
+function reasonsFor(q, m){ return m.reasons || q.reasons || null; }
+
+function loadQuestion(){
+  const q = run.list[run.idx];
+  cur = {
+    q, methodOrder: shuffle(q.methods), reasonOrders: {},
+    method: null, reason: null, keepReason: null,
+    guided: false, triedMethods: new Set(), triedReasons: new Set(),
+    phase: "method", hint: null, passed: false, offerStep: -1, offerDeclined: false
+  };
+  render();
+  window.scrollTo(0,0);
+}
+
+function reasonOrder(m){
+  const list = reasonsFor(cur.q, m);
+  const key = m.reasons ? m.id : "_shared";
+  if(!cur.reasonOrders[key]) cur.reasonOrders[key] = shuffle(list);
+  return cur.reasonOrders[key];
+}
+
+/* ---------- 判定 ---------- */
+function pickMethod(mid){
+
+  if(cur.phase==="reason"){ if(cur.method && cur.method.id===mid) return; }
+  else if(cur.phase!=="method") return;
+  const m = cur.q.methods.find(x=>x.id===mid);
+  if(cur.triedMethods.has(mid)) return;
+  cur.method = m; cur.hint = null;
+  if(m.noReason){ evaluate(); return; }
+  // 招式錯、理由對 → 只重選招式；理由沿用（共用理由的題目才會發生）
+  if(cur.keepReason && !m.reasons){ cur.reason = cur.keepReason; evaluate(); return; }
+  cur.reason = null; cur.phase = "reason"; render();
+}
+
+function pickReason(rid){
+  if(cur.phase!=="reason") return;
+  if(cur.triedReasons.has(cur.method.id+":"+rid)) return;
+  cur.reason = reasonsFor(cur.q, cur.method).find(r=>r.id===rid);
+  evaluate();
+}
+
+function evaluate(){
+  const q=cur.q, m=cur.method, r=cur.reason;
+  const methodOK = !!m.correct;
+  const reasonOK = m.noReason ? true : !!(r && r.correct);
+  if(methodOK && reasonOK){ pass(); return; }
+
+  cur.guided = true;
+  if(r && r.reject){                           // 例：第 10 題長除法＋理由 A（理論上可以，實際算不出來）
+    cur.hint = { kind:"招式不對", title:r.rejectTitle, text:r.guide };
+    cur.triedMethods.add(m.id); cur.method=null; cur.reason=null; cur.keepReason=null; cur.phase="method";
+  } else if(!methodOK && m.noReason){                 // 例：第 7 題選綜合除法
+    cur.hint = { kind:"招式不對", title:m.wrongTitle, text:m.wrongGuide };
+    cur.triedMethods.add(m.id); cur.method=null; cur.reason=null; cur.keepReason=null; cur.phase="method";
+  } else if(methodOK && !reasonOK){            // 招式對＋理由錯
+    cur.hint = { kind:"招式對了，但理由不對", text: r.guide || m.reasonWrongGuide || q.guides.mr_rw };
+    cur.triedReasons.add(m.id+":"+r.id); cur.reason=null; cur.phase="reason";
+  } else if(!methodOK && reasonOK){            // 招式錯＋理由對
+    cur.hint = { kind:"理由對了，但招式不對", text: q.guides.mw_rr, ask:"照這個理由，應該選哪一招？" };
+    cur.triedMethods.add(m.id); cur.keepReason = r; cur.method=null; cur.phase="method";
+  } else {                                     // 都錯
+    cur.hint = { kind:"招式和理由都不對", text: q.guides.mw_rw };
+    cur.triedMethods.add(m.id); cur.triedReasons.add("_any:"+r.id);
+    cur.method=null; cur.reason=null; cur.keepReason=null; cur.phase="method";
+  }
+  render();
+}
+
+function pass(){
+  cur.passed = true; cur.phase = "done";
+  const firstTry = !cur.guided;
+  run.results[cur.q.id] = { firstTry };
+  if(cur.method.slowOffer && firstTry) cur.offerStep = -1; // 先問想不想學
+  render();
+}
+
+/* ---------- 畫面 ---------- */
+function optBtn(letter, label, cls, onclick, disabled){
+  return `<button class="opt ${cls}" ${disabled?"disabled":""} onclick="${onclick}"><span class="k">${letter}</span><span>${esc(label)}</span></button>`;
+}
+
+function render(){
+  const total = run.list.length, n = run.idx+1;
+  document.getElementById("progress").textContent = `第 ${n} / ${total} 題`;
+  document.getElementById("barFill").style.width = `${(run.idx/total)*100}%`;
+  const q = cur.q;
+  let h = `<section class="card">`;
+  if(REVIEW) h += `<p class="muted" style="margin:0 0 6px">審題模式｜題庫第 ${q.id.slice(1)} 題（${q.src}）</p>`;
+  h += `<p class="qtext">${esc(q.text)}</p>`;
+  const imgTag = `<a href="${q.img}" target="_blank" rel="noopener"><img class="qimg" src="${q.img}" alt="題目圖"></a><p class="muted" style="margin:4px 0 0">點圖可以放大</p>`;
+  if(q.img && q.imgMain) h += imgTag;
+  else if(q.img) h += `<details><summary>看原題圖</summary>${imgTag}</details>`;
+  h += `</section>`;
+
+  // 第 1 步：選招式
+  h += `<section class="card"><p class="step-title">① 這題該出哪一招？</p><div class="opts">`;
+  cur.methodOrder.forEach((m,i)=>{
+    let cls = "";
+    if(cur.method && cur.method.id===m.id) cls = cur.passed ? "right" : "picked";
+    if(cur.triedMethods.has(m.id)) cls = "tried";
+    const dis = (cur.phase!=="method" && cur.phase!=="reason") || cur.triedMethods.has(m.id);
+    h += optBtn(LETTERS[i], m.label, cls, `pickMethod('${m.id}')`, dis);
+  });
+  h += `</div>`;
+  if(cur.keepReason && cur.phase==="method") h += `<p class="muted" style="margin:10px 0 0">你選的理由：${esc(cur.keepReason.text)}</p>`;
+  if(cur.phase==="reason") h += `<p class="muted" style="margin:10px 0 0">想換招式？還沒選理由前，可以直接點其他招式。</p>`;
+  h += `</section>`;
+
+  // 第 2 步：選理由
+  const m = cur.method;
+  if(m && !m.noReason && (cur.phase==="reason" || cur.passed)){
+    const list = reasonOrder(m);
+    h += `<section class="card"><p class="step-title">② ${esc(m.reasonPrompt || "為什麼選這招？")}</p><div class="opts">`;
+    list.forEach((r,i)=>{
+      const tried = cur.triedReasons.has(m.id+":"+r.id);
+      let cls = tried ? "tried" : "";
+      if(cur.reason && cur.reason.id===r.id && cur.passed) cls = "right";
+      h += optBtn(LETTERS[i], r.text, cls, `pickReason('${r.id}')`, cur.phase!=="reason" || tried);
+    });
+    h += `</div></section>`;
+  }
+
+  // 引導
+  if(cur.hint && !cur.passed){
+    h += `<div class="box hint"><b>💡 ${cur.hint.title || cur.hint.kind+"，想一想："}</b><br>${esc(cur.hint.text)}`;
+    if(cur.hint.ask) h += `<br><b>${cur.hint.ask}</b>`;
+    h += `<br><span class="muted">${cur.phase==="method"?"請重新選招式。":"請重新選理由。"}</span></div>`;
+  }
+
+  // 過關
+  if(cur.passed){
+    const first = run.results[q.id].firstTry;
+    h += `<div class="box pass"><b>${first ? "✅ 第一次就答對！" : "✅ 過關！"}</b>`;
+    if(!first) h += `<br><span class="muted">這題是被引導後才過關，結尾的「只練錯的」會再出現。</span>`;
+    const rNote = cur.reason && cur.reason.passNote;   // 理由自己的補充（例：第 4 題餘式定理理由 C）
+    if(rNote) h += `<br>${esc(rNote)}`;
+    const note = cur.method.passNote || q.passNote;
+    if(note) h += `<br>${esc(note)}`;
+    h += `</div>`;
+
+    // 第 7 題：選了較慢的正解 → 問想不想學更快的方法
+    if(cur.method.slowOffer && first && !cur.offerDeclined){
+      const steps = cur.method.slowOffer;
+      if(cur.offerStep===-1){
+        h += `<div class="box hint"><b>答對了！這題其實有更快的方法，想學嗎？</b>
+          <div class="row"><button class="secondary" onclick="offer(0)">想學</button><button class="secondary" onclick="declineOffer()">不用，下一題</button></div></div>`;
+      } else {
+        h += `<div class="box hint"><b>更快的方法：一步一步想</b><ol style="padding-left:20px;margin:8px 0 0">`;
+        for(let i=0;i<=cur.offerStep;i++){
+          h += `<li style="margin-bottom:6px">${esc(steps[i].q)}`;
+          if(i<cur.offerStep || cur.offerShown) h += `<br><span class="muted">→ ${esc(steps[i].a)}</span>`;
+          h += `</li>`;
+        }
+        h += `</ol>`;
+        if(!cur.offerShown) h += `<button class="secondary" onclick="showOfferAnswer()">看答案</button>`;
+        else if(cur.offerStep < steps.length-1) h += `<button class="secondary" onclick="offer(${cur.offerStep+1})">下一步</button>`;
+        h += `</div>`;
+      }
+    }
+    h += `<details class="box answer"><summary>看解答</summary><div style="margin-top:8px">${esc(q.answer)}</div></details>`;
+    const offerPending = cur.method.slowOffer && first && !cur.offerDeclined &&
+      (cur.offerStep===-1 || !(cur.offerShown && cur.offerStep===cur.method.slowOffer.length-1));
+    if(!offerPending) h += `<button class="primary" onclick="nextQuestion()">${run.idx+1<run.list.length?"下一題 →":"看結果 →"}</button>`;
+  }
+  $app.innerHTML = h;
+}
+
+function offer(i){ cur.offerStep = i; cur.offerShown = false; render(); }
+function showOfferAnswer(){ cur.offerShown = true; render(); }
+function declineOffer(){ cur.offerDeclined = true; render(); }
+
+function nextQuestion(){
+  run.idx++;
+  if(run.idx < run.list.length) loadQuestion(); else renderEnd();
+}
+
+function renderEnd(){
+  document.getElementById("progress").textContent = "完成";
+  document.getElementById("barFill").style.width = "100%";
+  const total = run.list.length;
+  const wrong = run.list.filter(q=>!run.results[q.id].firstTry);
+  const right = total - wrong.length;
+  let h = `<section class="card"><p class="muted" style="margin:0">第一次就答對</p>
+    <p class="score">${right} / ${total} 題</p>
+    <p class="muted" style="margin:0">「答對」是第一次作答時，招式和理由都對。被引導後才過關的不算。</p></section>`;
+  if(wrong.length){
+    h += `<section class="card"><p class="step-title">要再練的題目（${wrong.length} 題）</p><ul class="plain">`;
+    wrong.forEach(q=>{ h += `<li>${esc(q.text.split("<br>")[0])}</li>`; });
+    h += `</ul><button class="primary" onclick="startRun(${JSON.stringify(wrong.map(q=>q.id)).replace(/"/g,"'")})">只練錯的（${wrong.length} 題）</button></section>`;
+  } else {
+    h += `<section class="card"><p style="margin:0">全部第一次就答對，觀念很穩！</p></section>`;
+  }
+  h += `<button class="secondary" onclick="startRun()">全部重來（題目會重新打亂）</button>`;
+  h += `<section class="card" style="margin-top:14px"><p style="margin:0">想複習觀念？回到 ${UNIT} 文章看完整教學，有問題歡迎留言，也可以收藏起來。</p>`;
+  h += ARTICLE_URL ? `<a class="secondary" style="text-align:center;text-decoration:none" href="${ARTICLE_URL}" target="_blank" rel="noopener">回到方格子 ${UNIT} 文章</a>`
+                   : `<p class="muted" style="margin:8px 0 0">（文章連結上線前補上）</p>`;
+  h += `</section>`;
+  $app.innerHTML = h;
+  window.scrollTo(0,0);
+}
+
+startRun();
+</script>
+</body>
+</html>
