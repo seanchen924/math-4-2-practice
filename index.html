@@ -422,6 +422,7 @@ function render(){
     if(rNote) h += `<br>${esc(rNote)}`;
     const note = cur.method.passNote || q.passNote;
     if(note) h += `<br>${esc(note)}`;
+    if(ARTICLE_URL) h += `<p style="margin:10px 0 0"><a href="${ARTICLE_URL}" target="_blank" rel="noopener">先學好觀念，再回來挑戰</a></p>`;
     h += `</div>`;
 
     // 第 7 題：選了較慢的正解 → 問想不想學更快的方法
