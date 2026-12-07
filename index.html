@@ -371,6 +371,7 @@ function render(){
   document.getElementById("barFill").style.width = `${(run.idx/total)*100}%`;
   const q = cur.q;
   let h = `<section class="card">`;
+  if(!REVIEW && /^(北一女|.*高中)$/.test(q.src||"")) h += `<p class="muted" style="margin:0 0 6px">題目出處：${esc(q.src)}</p>`;
   if(REVIEW) h += `<p class="muted" style="margin:0 0 6px">審題模式｜題庫第 ${q.id.slice(1)} 題（${q.src}）</p>`;
   h += `<p class="qtext">${esc(q.text)}</p>`;
   const imgTag = `<a href="${q.img}" target="_blank" rel="noopener"><img class="qimg" src="${q.img}" alt="題目圖"></a><p class="muted" style="margin:4px 0 0">點圖可以放大</p>`;
